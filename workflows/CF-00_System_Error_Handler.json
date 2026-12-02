@@ -8,20 +8,9 @@
         "width": 760,
         "color": 7
       },
-      "id": "baafe102-7a55-4644-81fc-200351754c6e",
+      "id": "dd9d3335-78bf-4019-8e2e-f5951dc50020",
       "name": "Sticky Note 1",
       "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -60,
-        -380
-      ]
-    },
-    {
-      "parameters": {},
-      "id": "655746d2-c78a-457d-acfb-341a56b6a601",
-      "name": "On Workflow Error",
-      "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
         0,
@@ -29,16 +18,27 @@
       ]
     },
     {
+      "parameters": {},
+      "id": "9b2179d1-a07a-4847-9841-58bf8ef04c3c",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        64,
+        384
+      ]
+    },
+    {
       "parameters": {
         "jsCode": "// CF-00 · \"Summarize Error (no PII)\" — only metadata is kept; node input data (résumés,\n// passwords, tokens) is never copied into the audit log or the alert e-mail.\nconst e = $input.first().json;\nconst exec = e.execution || {};\nconst wf = e.workflow || {};\nconst err = exec.error || (e.trigger && e.trigger.error) || {};\nconst scrub = s => String(s || '')\n  .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[EMAIL]')\n  .replace(/eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g, '[JWT]')\n  .replace(/(password|secret|api[_-]?key|token)[\"'\\s:=]+[^\\s\"',}]+/gi, '$1=[REDACTED]')\n  .slice(0, 600);\nconst name = wf.name || 'unknown workflow';\nreturn [{ json: {\n  workflow_id: wf.id || null,\n  workflow_name: name,\n  execution_id: exec.id ? String(exec.id) : null,\n  execution_url: exec.url || null,\n  failed_node: exec.lastNodeExecuted || (err.node && err.node.name) || null,\n  error_message: scrub(err.message || err.description || 'Unknown error'),\n  mode: exec.mode || null,\n  at: new Date().toISOString(),\n  severity: /CF-0[1357]/.test(name) ? 'HIGH' : 'MEDIUM',\n} }];\n"
       },
-      "id": "de3de22b-1303-48d3-bd68-b299b5477e6f",
+      "id": "5861b667-363a-4703-ba47-27f0a9b144c7",
       "name": "Summarize Error (no PII)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
+        304,
+        384
       ]
     },
     {
@@ -49,44 +49,42 @@
           "queryReplacement": "={{ [ JSON.stringify({ action: 'workflow_error', outcome: 'error', actor_role: 'system', entity_type: 'workflow', entity_id: $json.workflow_name, details: $json, workflow: $json.workflow_name, execution_id: $json.execution_id }) ] }}"
         }
       },
-      "id": "62fcc261-ffa5-46ab-ac93-40b4d6d590fe",
+      "id": "b5894bab-8fd6-4b67-9b84-8f70a18fb83e",
       "name": "Write Error to Audit Log",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        480,
-        0
+        544,
+        384
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
     },
     {
       "parameters": {
-        "resource": "message",
-        "operation": "send",
-        "sendTo": "your-team@example.com",
+        "sendTo": "companyflow.hr.demo@gmail.com",
         "subject": "=[CompanyFlow] {{ $('Summarize Error (no PII)').first().json.severity }} — {{ $('Summarize Error (no PII)').first().json.workflow_name }} failed",
-        "emailType": "html",
         "message": "=<p><b>Workflow:</b> {{ $('Summarize Error (no PII)').first().json.workflow_name }}<br><b>Node:</b> {{ $('Summarize Error (no PII)').first().json.failed_node }}<br><b>Error:</b> {{ $('Summarize Error (no PII)').first().json.error_message }}<br><b>When:</b> {{ $('Summarize Error (no PII)').first().json.at }}<br><b>Execution:</b> <a href=\"{{ $('Summarize Error (no PII)').first().json.execution_url }}\">open in n8n</a></p><p>Audit log row: {{ $json.result.audit_id }}</p>",
         "options": {
           "appendAttribution": false
         }
       },
-      "id": "3f87b3a9-96f9-4598-ba1b-e38009139c68",
+      "id": "bb501790-099a-4415-b126-44ab51dbe43b",
       "name": "Alert Team by Email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        720,
-        0
+        784,
+        384
       ],
+      "webhookId": "8e5a5505-473a-4c22-a4ce-16038deaf0e1",
       "credentials": {
         "gmailOAuth2": {
-          "id": "cfGmail0000001",
+          "id": "gZ6z2WIHfoCqs8x1",
           "name": "CF Gmail"
         }
       },
@@ -99,23 +97,18 @@
           "interval": [
             {
               "field": "weeks",
-              "weeksInterval": 1,
-              "triggerAtDay": [
-                0
-              ],
-              "triggerAtHour": 3,
-              "triggerAtMinute": 0
+              "triggerAtHour": 3
             }
           ]
         }
       },
-      "id": "52fa0125-94d4-4cfe-8611-02020e3b9cff",
+      "id": "9b3ad2f8-f00d-4eb7-a9a1-514662ae9259",
       "name": "Every Sunday 03:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        0,
-        260
+        64,
+        640
       ]
     },
     {
@@ -126,22 +119,23 @@
           "queryReplacement": "={{ [ JSON.stringify({ chat_days: 90, candidate_days: 365 }) ] }}"
         }
       },
-      "id": "b8e43028-d74f-4ff1-895e-8e9c72f8ebf7",
+      "id": "526d9fdd-6092-47c0-9283-aa4313129b80",
       "name": "Purge Chats & Anonymise Old Candidates",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        240,
-        260
+        304,
+        640
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
     }
   ],
+  "pinData": {},
   "connections": {
     "On Workflow Error": {
       "main": [
@@ -188,16 +182,17 @@
       ]
     }
   },
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "saveManualExecutions": true,
-    "callerPolicy": "workflowsFromSameOwner",
-    "timezone": "Africa/Cairo"
+    "binaryMode": "separate"
   },
-  "pinData": {},
-  "active": false,
+  "versionId": "dc1c0944-7c68-4229-ac03-3860f9670382",
   "meta": {
-    "templateCredsSetupCompleted": false
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7ad33b16c534548e5f79933cbfe5a7570beadf5f0c11a86403552601db7cb54d"
   },
+  "nodeGroups": [],
+  "id": "Jfaby4s1AmBFW2v4",
   "tags": []
 }

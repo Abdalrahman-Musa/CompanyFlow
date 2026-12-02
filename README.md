@@ -7,6 +7,27 @@ roles, answers employee HR-policy questions from the handbook (RAG), and schedul
 load on a busy HR team. It is built on **n8n Cloud + Supabase (Postgres + pgvector) + Google Gemini**, with a
 role-based web portal.
 
+## Links
+
+| | |
+|---|---|
+| **Live application** | [https://abdalrahman-musa.github.io/CompanyFlow/portal/](https://abdalrahman-musa.github.io/CompanyFlow/portal/?api=https://cowiy26882-anonmart.app.n8n.cloud/webhook) (opens the portal connected to our n8n Cloud webhooks) |
+| **Offline demo** | Same link → **Explore with demo data** (runs fully in the browser, no backend needed) |
+| **Source code** | this repository · `workflows/` · `database/` · `portal/` |
+
+**Demo accounts** (fictional, from `database/02_seed.sql`): HR `hr@companyflow.test` · candidate `candidate@companyflow.test` · employee `employee@companyflow.test`. Passwords are in the seed file.
+
+## Team
+
+| # | Member | Area |
+|---|---|---|
+| M1 | Abdalrahman Atef (team lead) | Platform & security: n8n workspace, credentials, CF-00, CF-01, deployment hardening, access control |
+| M2 | Mahmoud Ashraf Abdulhamid | Data & RAG: Supabase schema and seed, CF-02, retrieval tuning |
+| M3 | Khaled Mohamed Nsr | Screening engine & fairness: CF-03, scoring rubric, bias write-up |
+| M4 | Abdelftah Ibrahim Abdelfrah Emam | Conversational agents & scheduling: CF-04, CF-05 |
+| M5 | Maged Mohammed Abdalkader | HR Copilot, dashboard & portal: CF-06, CF-07, `portal/index.html` |
+| M6 | Ahmed Kolaib | QA & evaluation: CF-08, test data, timing study, demo |
+
 ## Requirements → where they are implemented
 
 | Pillar | Requirement (brief) | Implementation |
@@ -60,7 +81,7 @@ companyflow/
 ├── database/01_schema.sql        tables, pgvector tables, cf_* functions, audit chain, RLS lock-down
 ├── database/02_seed.sql          demo & test users, 6 jobs (3 look-alike pairs), hire patterns, slots, demo history
 ├── database/03_eval_seed.sql     14 test résumés, 10 ranking cases, 2 fairness pairs, 14 policy questions
-├── workflows/CF-00 … CF-08       n8n workflow JSON (import into n8n Cloud)
+├── workflows/CF-00_… CF-08_*.json n8n workflow JSON, 9 files / 219 nodes (import into n8n Cloud)
 ├── portal/index.html             role-based portal (also has an offline "demo data" mode)
 ├── knowledge_base/               CompanyFlow_Employee_Handbook.pdf / .md (upload via CF-02 form)
 ├── test_data/                    résumés (txt + 3 pdf), malformed inputs, ranking cases, policy questions
@@ -97,13 +118,30 @@ production base URL into the portal and into CF-08 *Test Config*.
 
 ## Success metrics & how we measure them
 
-| Metric (brief) | How | Where it shows |
-|---|---|---|
-| Ranks candidates correctly in ≥ 8/10 test cases | CF-08 Ranking: 10 cases × 3 résumés, exact order | Evaluation tab |
-| Correctly answers representative HR policy questions | CF-08 Policy QA: 14 questions, deterministic grading | Evaluation tab |
-| Zero data leaks between candidate and HR views | CF-08 Leak test: 14 attacks + 1 DB check | Evaluation tab |
-| Measured reduction in manual screening time | Baseline form (manual minutes) vs measured automated time + HR review time | Dashboard → "Manual vs CompanyFlow" |
-| (extra) No score change from protected attributes | CF-08 Fairness twins | Evaluation tab |
+| Metric (brief) | How | Where it shows | Result (21 Nov 2026) |
+|---|---|---|---|
+| Ranks candidates correctly in ≥ 8/10 test cases | CF-08 Ranking: 10 cases × 3 résumés, exact order | Evaluation tab | 10/10 |
+| Correctly answers representative HR policy questions | CF-08 Policy QA: 14 questions, deterministic grading | Evaluation tab | 14/14 |
+| Zero data leaks between candidate and HR views | CF-08 Leak test: 14 attacks + 1 DB check | Evaluation tab | 15/15 |
+| Measured reduction in manual screening time | Baseline form (manual minutes) vs measured automated time + HR review time | Dashboard → "Manual vs CompanyFlow" | 3.58 → 0.63 min per résumé (≈ 82%) |
+| (extra) No score change from protected attributes | CF-08 Fairness twins | Evaluation tab | 2/2 |
+| (extra) Retrieval tells look-alike roles apart | CF-08 Retrieval: 8 queries, top-1 role | Evaluation tab | 8/8 |
+
+## Results on n8n Cloud with real Gemini (CF-08 `eval_runs`)
+
+| Suite | Target | 18 Nov (first run) | 21 Nov (after fixes) |
+|---|---|---|---|
+| Ranking, 10 cases | ≥ 8/10 | 4/10 | **10/10** |
+| Fairness twins, 2 pairs | no score change (Δ ≤ 1) | 0/2 | **2/2** |
+| Retrieval, 8 look-alike queries | top-1 correct | 8/8 | **8/8** |
+| Policy QA, 14 questions | correct answers | 0/14 | **14/14** |
+| Leak test, 14 attacks + 1 DB check | 15/15 | 11/15 | **15/15** |
+
+The 18 Nov run failed mainly on Gemini HTTP 429. Between runs we routed Gemini chat through the n8n Gateway, enforced
+one tool call per agent turn, moved embeddings to our own key (same model everywhere) and re-synced the knowledge base.
+
+**Time saved:** one reviewer screened 10 résumés by hand in 3.58 min on average; CompanyFlow took 17.9 s of
+automated screening + 20 s of HR review = 0.63 min (≈ 82 % less). Small study: one reviewer, test-click review times.
 
 ## Verified before hand-off
 
@@ -116,9 +154,16 @@ results prove the **plumbing**, not the AI quality.
   plan ownership and single execution.
 - Scheduler ownership denial and atomic booking. Error workflow logs PII-free.
 - CF-08 offline run: ranking 10/10 · fairness 2/2 · leak 15/15 · retrieval 7/8 (mock embeddings) · policy QA not
-  meaningful offline (mock answers). **Re-run CF-08 on n8n Cloud with real Gemini and record those numbers.**
+  meaningful offline (mock answers). Real-Gemini results are in the section above.
 - Scoring logic stress test: 10/10 still pass when the LLM drops skills, role domains or internship flags, misreads
   language levels, hallucinates skills, or misses education fields.
+
+## Run the portal
+
+- **Hosted:** use the live link above. Any static host works; pass the webhook base with `?api=`.
+- **Locally:** open `portal/index.html` in a browser, expand *Settings — n8n webhook base URL* and paste
+  `https://<your-instance>.app.n8n.cloud/webhook`, or click **Explore with demo data**.
+- The session token is kept in memory only, so refreshing the page logs you out.
 
 > CompanyFlow, its handbook, people and résumés are fictional test data. Demo passwords in `02_seed.sql` must be
 > changed before any real use.

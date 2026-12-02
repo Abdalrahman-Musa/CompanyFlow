@@ -8,13 +8,13 @@
         "width": 820,
         "color": 7
       },
-      "id": "b04719dd-84a5-4bb1-ae69-6c6b146d0a17",
+      "id": "db24ab1c-0156-457f-aa57-0523df0e2b11",
       "name": "Sticky Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -60,
-        -420
+        0,
+        224
       ]
     },
     {
@@ -26,13 +26,13 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "26fa089b-e1d7-4337-9b15-d59112311a0b",
+      "id": "293d4697-bdca-4e40-9b5c-87db622c34f7",
       "name": "POST /cf/hr",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        64,
+        640
       ],
       "webhookId": "1d451668-c534-49e9-9449-bebf66d31a49"
     },
@@ -44,17 +44,17 @@
           "algorithm": "HS256"
         }
       },
-      "id": "afb59fee-bfa1-4574-ae21-bec45a5592c6",
+      "id": "e8e0b9d6-87c2-4376-99b7-803f801fbb31",
       "name": "Verify Session Token",
       "type": "n8n-nodes-base.jwt",
       "typeVersion": 1,
       "position": [
-        220,
-        0
+        288,
+        640
       ],
       "credentials": {
         "jwtAuth": {
-          "id": "cfJwt000000001",
+          "id": "7DtjxlRaqa5iJsob",
           "name": "CF JWT Signing Key"
         }
       },
@@ -69,17 +69,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ action: 'auth_rejected', outcome: 'denied', entity_type: 'api', entity_id: 'cf/hr', details: { reason: String($json.error?.message || $json.error || 'invalid token').slice(0, 200), ip: String($('POST /cf/hr').first().json.headers['x-forwarded-for'] || '') }, workflow: 'CF-07' }) ] }}"
         }
       },
-      "id": "8a12646c-d03f-4a08-8a5a-d119880260ff",
+      "id": "80c15b45-da1c-42dd-9367-dbec5d28c74a",
       "name": "Log Rejected Token",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        440,
-        240
+        240,
+        1024
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -92,26 +92,26 @@
           "responseCode": 401
         }
       },
-      "id": "7f10be1e-85f2-4330-943b-d162bcb5ba97",
+      "id": "4dd2277f-8582-4848-9805-51d9e5098929",
       "name": "401 Unauthorized",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        660,
-        240
+        464,
+        1024
       ]
     },
     {
       "parameters": {
         "jsCode": "// \"Authorize HR\" — only the hr role passes; everything else is denied and audited\nconst p = $input.first().json.payload || {};\nconst req = $('POST /cf/hr').first().json;\nconst b = req.body || {};\nconst ALLOWED = ['dashboard', 'candidates', 'application', 'set_status', 'audit', 'verify_audit', 'generate_slots', 'eval_runs'];\nconst key = String(b.action || '').toLowerCase().trim();\nconst denied = [];\nif (p.iss !== 'companyflow' || p.aud !== 'companyflow-portal' || !p.sub) denied.push('invalid_token_claims');\nelse if (p.role !== 'hr') denied.push(`role \"${p.role}\" is not HR staff`);\nconst invalid = [];\nif (!denied.length && !ALLOWED.includes(key)) invalid.push(`unknown action \"${key}\" (allowed: ${ALLOWED.join(', ')})`);\n\nreturn [{ json: {\n  allowed: denied.length === 0 && invalid.length === 0,\n  http_status: denied.length ? 403 : invalid.length ? 400 : 200,\n  reasons: [...denied, ...invalid],\n  action: key,\n  identity: { user_id: p.sub, role: p.role, email: p.email, name: p.name },\n  body: b,\n  ip: String((req.headers || {})['x-forwarded-for'] || '').split(',')[0].trim(),\n} }];\n"
       },
-      "id": "1034c5aa-d081-445f-9d61-22b7ed86d163",
+      "id": "b8ce5e46-253e-4581-8680-f00df80dd791",
       "name": "Authorize HR",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
-        0
+        496,
+        640
       ]
     },
     {
@@ -140,13 +140,13 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "81715a57-41a4-42a0-a3b7-ee328615bd43",
+      "id": "c723071a-f274-46a4-99cf-a60cc874e8ad",
       "name": "Allowed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        660,
-        0
+        720,
+        640
       ]
     },
     {
@@ -157,17 +157,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ actor_id: $json.identity.user_id, actor_role: $json.identity.role, action: 'access_denied', outcome: 'denied', entity_type: 'api', entity_id: 'cf/hr:' + $json.action, details: { reasons: $json.reasons, ip: $json.ip }, workflow: 'CF-07' }) ] }}"
         }
       },
-      "id": "79213f68-db8e-4055-b90f-33503519395d",
+      "id": "f5cadd2e-2fd1-4caf-9298-3f30a6022d23",
       "name": "Log Denied Request",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        880,
-        220
+        688,
+        1008
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -180,13 +180,13 @@
           "responseCode": "={{ $('Authorize HR').first().json.http_status }}"
         }
       },
-      "id": "6a9076bb-4c63-42ca-a2ff-8582ad8de6db",
+      "id": "d8133893-d574-40d3-b888-81bbde867d2f",
       "name": "Denied Response",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1100,
-        220
+        912,
+        1008
       ]
     },
     {
@@ -390,13 +390,13 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "7163706b-f1bb-4843-ad9d-13639398969c",
+      "id": "0cb285cd-b6bc-4dfb-8e6d-0b2ec47c3108",
       "name": "Route by Action",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        880,
-        -40
+        896,
+        544
       ]
     },
     {
@@ -407,17 +407,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ include_demo: $json.body.include_demo !== false }) ] }}"
         }
       },
-      "id": "3ba7114b-4c99-4f4e-868e-208efd65b3f8",
+      "id": "45f52dcd-6042-4363-a34c-907199a20386",
       "name": "Dashboard Metrics",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1140,
-        -620
+        1200,
+        0
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -430,17 +430,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ job_id: $json.body.job_id || null, status: $json.body.status || null, include_demo: $json.body.include_demo !== false }) ] }}"
         }
       },
-      "id": "ae738cbd-4a44-4a67-a212-72a0f3081f90",
+      "id": "b0c48cb9-0325-45c5-9714-65356d4f8d39",
       "name": "Candidate Pipeline",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1140,
-        -470
+        1200,
+        160
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -453,17 +453,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ application_id: $json.body.application_id, reveal_identity: $json.body.reveal_identity === true, actor_id: $json.identity.user_id, via: 'dashboard' }) ] }}"
         }
       },
-      "id": "83c7630c-6574-459b-8c37-41075f6e7ead",
+      "id": "f939b8b4-3a75-480d-b8b3-ef4a1013a1f8",
       "name": "Application Detail (audited)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1140,
-        -320
+        1200,
+        336
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -476,17 +476,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ application_id: $json.body.application_id, new_status: $json.body.new_status, reason: $json.body.reason || null, review_seconds: $json.body.review_seconds || null, actor_id: $json.identity.user_id, actor_role: 'hr', via: 'dashboard' }) ] }}"
         }
       },
-      "id": "0a38d203-6431-4c8b-87f8-79204a88d47e",
+      "id": "15001fed-f4b2-4767-807e-bc48ab64fd5e",
       "name": "Change Status (audited)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1140,
-        -170
+        1200,
+        528
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -499,17 +499,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ limit: $json.body.limit || 100, action: $json.body.filter_action || null, outcome: $json.body.filter_outcome || null }) ] }}"
         }
       },
-      "id": "2e4de599-4a4d-4be9-b2dd-6ac3f3bd798a",
+      "id": "3859405c-10bd-4c9e-921e-04a339102b07",
       "name": "Recent Audit Log",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1140,
-        -20
+        1200,
+        688
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -522,17 +522,17 @@
           "queryReplacement": "={{ [ JSON.stringify({}) ] }}"
         }
       },
-      "id": "bcbcdf6c-4cc8-4138-a13b-c683e4beca00",
+      "id": "cdc9e37e-e94e-43e7-92e8-3d13140c1d02",
       "name": "Verify Audit Chain",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1140,
-        130
+        1200,
+        832
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -545,17 +545,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ days: $json.body.days || 14, job_id: $json.body.job_id || null, interviewer_name: $json.identity.name, interviewer_email: $json.identity.email, actor_id: $json.identity.user_id, actor_role: 'hr' }) ] }}"
         }
       },
-      "id": "2882d5f1-0628-4eb7-a36b-336622b92dee",
+      "id": "94ae84e9-3936-4a46-9209-d0e48448a73b",
       "name": "Generate Interview Slots",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1140,
-        280
+        1200,
+        976
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -566,17 +566,17 @@
         "query": "select jsonb_build_object('ok', true, 'runs', coalesce(jsonb_agg(to_jsonb(r) order by r.run_at desc), '[]'::jsonb)) as result\nfrom (select id, suite, label, passed, total, pass_rate, run_at, details from public.eval_runs order by run_at desc limit 40) r;",
         "options": {}
       },
-      "id": "4c7c99bf-b9cd-42f8-8c26-6a9de34933c4",
+      "id": "3d297f04-3b2c-4226-a20b-6b66e2be1202",
       "name": "Evaluation Runs",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1140,
-        430
+        1200,
+        1120
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -589,16 +589,17 @@
           "responseCode": "={{ $json.result && $json.result.ok === false ? 409 : 200 }}"
         }
       },
-      "id": "b78246f8-9369-4280-ad93-70145c8f3ee8",
+      "id": "84bcbfa2-97db-4934-8e82-ff57a36ee069",
       "name": "200 / 409 Response",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1420,
-        -100
+        1488,
+        544
       ]
     }
   ],
+  "pinData": {},
   "connections": {
     "POST /cf/hr": {
       "main": [
@@ -829,16 +830,20 @@
       ]
     }
   },
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "saveManualExecutions": true,
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Jfaby4s1AmBFW2v4",
     "callerPolicy": "workflowsFromSameOwner",
-    "timezone": "Africa/Cairo"
+    "availableInMCP": false
   },
-  "pinData": {},
-  "active": false,
+  "versionId": "ce9090bb-69d5-4f9c-a8af-0a8155186177",
   "meta": {
-    "templateCredsSetupCompleted": false
+    "instanceId": "7ad33b16c534548e5f79933cbfe5a7570beadf5f0c11a86403552601db7cb54d"
   },
+  "nodeGroups": [],
+  "id": "vKwi9i14ZSoU4r9c",
   "tags": []
 }

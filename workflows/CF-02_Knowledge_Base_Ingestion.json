@@ -8,13 +8,13 @@
         "width": 900,
         "color": 7
       },
-      "id": "9cf0be32-44a7-4d05-bb82-974d0ec9fff8",
+      "id": "4266ded6-ac53-4963-8080-10261ba9c06a",
       "name": "Sticky Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -80,
-        -460
+        16,
+        -128
       ]
     },
     {
@@ -49,26 +49,26 @@
           ]
         },
         "options": {
-          "path": "cf-kb-upload",
+          "appendAttribution": false,
           "buttonLabel": "Upload & index",
-          "appendAttribution": false
+          "path": "cf-kb-upload"
         }
       },
-      "id": "35bf940f-3f61-4c95-aaa1-c34c22bfc1ae",
+      "id": "c5980a47-9ce1-4be7-86f5-5b22e04ac3b6",
       "name": "Upload HR Document",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        0,
-        0
+        96,
+        336
       ],
+      "webhookId": "e349a0dc-1323-49b9-9d74-e0718605316f",
       "credentials": {
         "httpBasicAuth": {
-          "id": "cfFormAuth0001",
+          "id": "8SG2dCnulk7uxaHp",
           "name": "CF HR Forms Login"
         }
-      },
-      "webhookId": "1e7879d8-80fd-4f2f-8d51-095423e67a14"
+      }
     },
     {
       "parameters": {
@@ -154,13 +154,13 @@
           "renameFallbackOutput": "Other"
         }
       },
-      "id": "95fc46a1-a1f0-47c6-a0bb-e058c6bc91e7",
+      "id": "d0a8aa6f-c2d3-4b57-b252-133d6803c816",
       "name": "File Type?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        240,
-        0
+        336,
+        336
       ]
     },
     {
@@ -172,13 +172,13 @@
           "keepSource": "json"
         }
       },
-      "id": "f0561c45-6b9a-467f-b07a-21c4ed061ac8",
+      "id": "d5908c42-b60b-41b1-bca1-de05c0c05848",
       "name": "Extract PDF Text",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        480,
-        -120
+        576,
+        208
       ],
       "onError": "continueErrorOutput"
     },
@@ -191,13 +191,13 @@
           "keepSource": "json"
         }
       },
-      "id": "a7ed283d-a7cd-4e5c-a065-f1e989cee2eb",
+      "id": "5324d18f-e3ff-4acd-882d-a50ea256d8a8",
       "name": "Extract Markdown / Text",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        480,
-        60
+        576,
+        400
       ],
       "onError": "continueErrorOutput"
     },
@@ -205,13 +205,13 @@
       "parameters": {
         "jsCode": "// CF-02 · \"Normalize Extracted Text\" — one place that validates whatever the extractor produced\nconst j = $input.first().json;\nconst form = $('Upload HR Document').first().json;\nconst text = String(j.text ?? j.data ?? '').replace(/\\u0000/g, '');\nconst clean = text.replace(/[ \\t]+/g, ' ').trim();\nif (clean.length < 200) {\n  throw new Error(`The document has only ${clean.length} characters of text. If it is a scanned PDF, export it as a text-based PDF or upload the .md/.txt version.`);\n}\nreturn [{ json: {\n  text,\n  chars: clean.length,\n  pages: j.numpages || null,\n  doc_title: String(form['Document title'] || 'CompanyFlow Employee Handbook').trim().slice(0, 120),\n  version: String(form['Version'] || 'unversioned').trim().slice(0, 30),\n  uploaded_by: String(form['Uploaded by'] || 'HR admin').trim().slice(0, 80),\n} }];\n"
       },
-      "id": "5f7db5dc-f6d0-4231-b168-179218c9fa19",
+      "id": "c735c677-451d-4120-be31-4b44ad870eb6",
       "name": "Normalize Extracted Text",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        720,
-        -40
+        816,
+        288
       ],
       "onError": "continueErrorOutput"
     },
@@ -223,17 +223,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ table: 'kb_hr_policy', doc_title: $json.doc_title }) ] }}"
         }
       },
-      "id": "cca52fed-5e63-421c-bc03-76f434f45276",
+      "id": "d22dd658-02d2-4d0e-9064-0d9e36b2ed95",
       "name": "Remove Previous Version",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        960,
-        -40
+        1056,
+        288
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -242,13 +242,13 @@
       "parameters": {
         "jsCode": "// CF-02 · \"Section-aware Chunker\" — splits the handbook by numbered / markdown headings and\n// prefixes every chunk with its document + section so retrieval and citations stay precise.\nconst src = $('Normalize Extracted Text').first().json;\nconst docTitle = src.doc_title;\nconst version = src.version;\nlet text = src.text;\n\n// remove repeated page headers/footers and page numbers produced by PDF extraction\nconst lines = text.replace(/\\r/g, '').split('\\n').map(l => l.trim());\nconst freq = {}; for (const l of lines) if (l) freq[l] = (freq[l] || 0) + 1;\nconst clean = lines.filter(l => !/^page \\d+( of \\d+)?$/i.test(l) && !(l.length < 120 && freq[l] >= 3));\n\n// heading detection: \"## 3. Leave Policy\", \"### 3.1 Annual leave\", \"3.1 Annual leave\", \"3. Leave Policy\"\nconst H = /^(?:#{1,4}\\s*)?(\\d{1,2}(?:\\.\\d{1,2})*)\\.?\\s+([A-Z][^.!?]{2,80})$/;\nconst chunks = []; let top = ''; let cur = null;\nconst push = () => { if (cur && cur.body.join(' ').trim().length > 20) chunks.push(cur); };\nfor (const l of clean) {\n  const m = l.match(H);\n  if (m) {\n    push();\n    const num = m[1]; const title = m[2].replace(/^#+\\s*/, '').trim();\n    if (!num.includes('.')) top = num + '. ' + title;\n    cur = { section: num, title, parent: num.includes('.') ? top : '', body: [] };\n  } else if (l && !/^#\\s/.test(l)) {\n    if (!cur) cur = { section: '0', title: 'Introduction', parent: '', body: [] };\n    cur.body.push(l.replace(/^[-•*]\\s*/, '• '));\n  }\n}\npush();\nif (!chunks.length) throw new Error('No sections detected. Use numbered headings like \"3.1 Annual leave\".');\n\nreturn chunks.map((c, i) => {\n  const header = `[${docTitle} v${version} | Section ${c.section} ${c.title}${c.parent ? ' | Part of ' + c.parent : ''}]`;\n  return { json: {\n    chunk_text: header + '\\n' + c.body.join('\\n'),\n    doc_title: docTitle, version, section: c.section, section_title: c.title,\n    parent_section: c.parent, chunk_no: i + 1, chunks_total: chunks.length,\n    uploaded_by: src.uploaded_by, uploaded_at: new Date().toISOString()\n  } };\n});\n"
       },
-      "id": "01340deb-a6c7-43b9-bd6b-f67f4f93a4ad",
+      "id": "6103c7eb-7904-4794-8ffe-1f77c4a22daa",
       "name": "Section-aware Chunker",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1180,
-        -40
+        1280,
+        288
       ]
     },
     {
@@ -258,36 +258,34 @@
         "embeddingBatchSize": 100,
         "options": {}
       },
-      "id": "a34078f0-ac8c-447f-a4d5-de5b2d393d7e",
+      "id": "920bf813-7a01-4b4f-935a-82afd3851332",
       "name": "Insert into kb_hr_policy",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.3,
       "position": [
-        1420,
-        -40
+        1520,
+        288
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
     },
     {
-      "parameters": {
-        "modelName": "models/gemini-embedding-001"
-      },
-      "id": "b83ee692-4e57-4ffa-8906-5f11cd99cb3e",
+      "parameters": {},
+      "id": "de8b7be8-4904-4b38-aa2d-1e72f3d81d2e",
       "name": "Gemini Embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
       "typeVersion": 1,
       "position": [
-        1360,
-        360
+        1440,
+        672
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "cfGemini000001",
+          "id": "vcvV7tY5ZWTvksoh",
           "name": "CF Gemini API"
         }
       },
@@ -337,13 +335,13 @@
           }
         }
       },
-      "id": "ff0817f0-18a5-4175-8261-154cca320abb",
+      "id": "b0628074-3fc8-473a-acaf-5f35cfaf4ed8",
       "name": "Policy Chunk Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        1500,
-        180
+        1600,
+        512
       ]
     },
     {
@@ -352,13 +350,13 @@
         "chunkOverlap": 100,
         "options": {}
       },
-      "id": "b28031e5-2ac6-49b5-98fa-98d99df26021",
+      "id": "53ec5353-9326-49f3-b022-48d06aa3a3e5",
       "name": "Safety Splitter",
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
       "position": [
-        1560,
-        360
+        1648,
+        720
       ],
       "notes": "Safety net only: chunks are already section-sized, this splits only unusually long sections."
     },
@@ -370,70 +368,70 @@
           "queryReplacement": "={{ [ JSON.stringify({ action: 'kb_document_indexed', outcome: 'success', actor_role: 'hr', entity_type: 'kb_hr_policy', entity_id: $('Normalize Extracted Text').first().json.doc_title, details: { version: $('Normalize Extracted Text').first().json.version, chunks: $('Section-aware Chunker').all().length, chars: $('Normalize Extracted Text').first().json.chars, uploaded_by: $('Normalize Extracted Text').first().json.uploaded_by }, workflow: 'CF-02' }) ] }}"
         }
       },
-      "id": "7c4c25cb-7a3f-4ccd-9a5c-29cd2e5f58db",
+      "id": "f1d060a6-cfb1-4ed1-a131-3ddf993cb241",
       "name": "Log Upload to Audit",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1700,
-        -40
+        1792,
+        288
       ],
+      "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
-      },
-      "executeOnce": true
+      }
     },
     {
       "parameters": {
         "operation": "completion",
-        "respondWith": "text",
         "completionTitle": "Indexed ✓",
-        "completionMessage": "={{ 'Indexed ' + $('Section-aware Chunker').all().length + ' sections of \"' + $('Normalize Extracted Text').first().json.doc_title + '\" (v' + $('Normalize Extracted Text').first().json.version + '). Employees can ask the HR Policy Assistant about it now.' }}"
+        "completionMessage": "={{ 'Indexed ' + $('Section-aware Chunker').all().length + ' sections of \"' + $('Normalize Extracted Text').first().json.doc_title + '\" (v' + $('Normalize Extracted Text').first().json.version + '). Employees can ask the HR Policy Assistant about it now.' }}",
+        "options": {}
       },
-      "id": "4adbd0f2-4698-4ea7-9311-112d3ac14618",
+      "id": "42b4f4c4-901a-4a6f-b883-f28008d99262",
       "name": "Upload Complete",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
       "position": [
-        1940,
-        -40
+        2032,
+        288
       ],
       "webhookId": "81333a38-d562-40ec-b89e-2e2b5e1b64bb"
     },
     {
       "parameters": {
         "operation": "completion",
-        "respondWith": "text",
         "completionTitle": "Unsupported file",
-        "completionMessage": "Please upload a .pdf, .md or .txt file. Word documents: export them as PDF first."
+        "completionMessage": "Please upload a .pdf, .md or .txt file. Word documents: export them as PDF first.",
+        "options": {}
       },
-      "id": "007adfcc-272c-4bd9-9f50-86aa1ac2c9f9",
+      "id": "c22b613c-30b0-494b-9dc4-7b0727f2b0ec",
       "name": "Unsupported File Type",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
       "position": [
-        480,
-        260
+        576,
+        592
       ],
       "webhookId": "f642afff-43cf-4b54-ba7f-24e9f107c268"
     },
     {
       "parameters": {
         "operation": "completion",
-        "respondWith": "text",
         "completionTitle": "Could not read the document",
-        "completionMessage": "={{ 'Nothing was indexed. Reason: ' + ($json.error?.message || $json.error || 'the file could not be read') }}"
+        "completionMessage": "={{ 'Nothing was indexed. Reason: ' + ($json.error?.message || $json.error || 'the file could not be read') }}",
+        "options": {}
       },
-      "id": "bfd03e7c-147d-4712-a128-1c93966ab2f1",
+      "id": "46113403-9dfe-4616-9eeb-b666a9c7bfbc",
       "name": "Could Not Read Document",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
       "position": [
-        960,
-        200
+        1056,
+        528
       ],
       "webhookId": "0ba2230c-2a18-47d1-a54d-9d88c5557b41"
     },
@@ -444,24 +442,24 @@
         "width": 560,
         "color": 5
       },
-      "id": "b926aee1-ddc7-47e2-9d5d-d4cefff9618a",
+      "id": "333677c7-6cb8-4e71-b131-aeefab685de2",
       "name": "Sticky Note 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -80,
-        470
+        16,
+        800
       ]
     },
     {
       "parameters": {},
-      "id": "de1e80c3-1601-49a4-a529-ecf83dd5335c",
+      "id": "92d2f697-a555-46ee-8929-76173a789b72",
       "name": "Sync Now (manual)",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        0,
-        640
+        96,
+        976
       ]
     },
     {
@@ -469,21 +467,19 @@
         "rule": {
           "interval": [
             {
-              "field": "days",
-              "daysInterval": 1,
               "triggerAtHour": 2,
               "triggerAtMinute": 30
             }
           ]
         }
       },
-      "id": "483b4d4c-6db7-44b6-943c-3d192756fe54",
+      "id": "a14cf606-413f-42c9-bbbc-2da9eb0b652d",
       "name": "Every Night 02:30",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        0,
-        820
+        96,
+        1152
       ]
     },
     {
@@ -494,21 +490,21 @@
           "queryReplacement": "={{ [ JSON.stringify({ table: 'kb_job_descriptions' }) ] }}"
         }
       },
-      "id": "b91f826e-f9a6-4587-b6dd-71a2fcdfe724",
+      "id": "f91f1a11-2fff-4fa0-9d5b-2423cca448ce",
       "name": "Clear Job Vectors",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        240,
-        720
+        336,
+        1056
       ],
+      "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
-      },
-      "executeOnce": true
+      }
     },
     {
       "parameters": {
@@ -516,17 +512,17 @@
         "query": "select j.* from public.jobs j where j.status = 'open' order by j.id;",
         "options": {}
       },
-      "id": "5f3e7dad-8308-457e-adce-37e090247a10",
+      "id": "3e3b7b80-48c9-41c0-862c-9ca731e63c35",
       "name": "Load Open Jobs",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        460,
-        720
+        560,
+        1056
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -535,13 +531,13 @@
       "parameters": {
         "jsCode": "// CF-02 · \"Build Role-tagged Job Chunks\" — one chunk per JD section, each prefixed with a role\n// header and carrying job_id / role_family / seniority metadata. A dedicated \"how this role\n// differs\" chunk is what lets retrieval separate look-alike roles (SOC-L1 vs SOC-L2 …).\nconst out = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const header = `[Role: ${j.title} | Job ID: ${j.id} | Family: ${j.role_family} | Seniority: ${j.seniority} | Department: ${j.department} | Min years: ${j.min_years}]`;\n  const desc = String(j.description || '');\n  // split the JD on its section headings\n  const parts = desc.split(/\\n(?=(About the role|Responsibilities|Requirements \\(must have\\)|Nice to have|Experience:))/).filter(p => p && !/^(About the role|Responsibilities|Requirements \\(must have\\)|Nice to have|Experience:)$/.test(p.trim()));\n  const sections = parts.map(p => p.trim()).filter(p => p.length > 30);\n  sections.unshift(`Summary: ${j.summary}`);\n  sections.push(`How ${j.title} (${j.id}) differs from similar roles: ${j.distinguishing_notes || ''}`);\n  const mh = (j.must_have_skills || []).map(g => g.label).join(', ');\n  const nh = (j.nice_to_have_skills || []).map(g => g.label).join(', ');\n  sections.push(`Structured requirements for ${j.id}: must-have — ${mh}. Nice-to-have — ${nh}. Minimum relevant experience: ${j.min_years} years.`);\n  sections.forEach((s, i) => out.push({ json: {\n    chunk_text: header + '\\n' + s,\n    job_id: j.id, title: j.title, role_family: j.role_family, seniority: j.seniority,\n    department: j.department, section_no: i + 1,\n    section_kind: i === 0 ? 'summary' : s.startsWith('How ') ? 'distinguishing' : s.startsWith('Structured') ? 'requirements' : 'description',\n    source: 'jobs_table'\n  } }));\n}\nreturn out;\n"
       },
-      "id": "93fefbe8-3696-4183-b648-e45af288ab6f",
+      "id": "8e66cc0c-bf06-4c45-8d4d-26d7ef4f9c9d",
       "name": "Build Role-tagged Job Chunks",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        720
+        784,
+        1056
       ]
     },
     {
@@ -551,17 +547,17 @@
         "embeddingBatchSize": 100,
         "options": {}
       },
-      "id": "edfef1eb-9e26-42bd-bc67-905191a786db",
+      "id": "cf1c28cd-df8f-46a3-92f5-a7764eaf8fd7",
       "name": "Insert into kb_job_descriptions",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.3,
       "position": [
-        920,
-        720
+        944,
+        960
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -610,13 +606,13 @@
           }
         }
       },
-      "id": "61be3c39-a754-495d-b2d0-b910cc37a200",
+      "id": "0caccc67-8c21-4371-aea7-682a27b1a41c",
       "name": "Job Chunk Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        1000,
-        940
+        1216,
+        1344
       ]
     },
     {
@@ -627,21 +623,21 @@
           "queryReplacement": "={{ [ JSON.stringify({ table: 'kb_hire_patterns' }) ] }}"
         }
       },
-      "id": "8d46727b-0cbc-4197-98dc-62c97d9d28dc",
+      "id": "d99721ab-273c-4919-863d-e72603ca85ae",
       "name": "Clear Pattern Vectors",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1180,
-        720
+        1280,
+        1056
       ],
+      "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
-      },
-      "executeOnce": true
+      }
     },
     {
       "parameters": {
@@ -649,17 +645,17 @@
         "query": "select * from public.hire_patterns order by id;",
         "options": {}
       },
-      "id": "61e036f4-5f0a-4d52-a0f8-6a670359346f",
+      "id": "2572aeac-683d-41a3-9d54-6c2dcf120bb0",
       "name": "Load Hire Patterns",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1400,
-        720
+        1504,
+        1056
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -668,13 +664,13 @@
       "parameters": {
         "jsCode": "// CF-02 · \"Build Hire-pattern Docs\" — anonymised, skills-only patterns (no demographic data exists)\nreturn $input.all().map(item => {\n  const p = item.json;\n  const ks = (p.key_skills || []).join('|');\n  return { json: {\n    chunk_text: `[Hire pattern ${p.id} | Family: ${p.role_family} | Typical role: ${p.job_id_hint} | Seniority: ${p.seniority}]\\n` +\n                `${p.pattern_summary}\\nKey skills: ${(p.key_skills || []).join(', ')}.\\nSuccess signals: ${(p.success_signals || []).join('; ')}.\\nTypical relevant experience: ${p.typical_years} years.`,\n    pattern_id: p.id, role_family: p.role_family, job_id_hint: p.job_id_hint || '', seniority: p.seniority || '',\n    key_skills: ks, source: 'hire_patterns_table'\n  } };\n});\n"
       },
-      "id": "9ebd45a9-dc26-40a7-a259-480a0d3b05a3",
+      "id": "a40c7eb6-9102-4734-afe6-786b2bfde8be",
       "name": "Build Hire-pattern Docs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1620,
-        720
+        1712,
+        1056
       ]
     },
     {
@@ -684,17 +680,17 @@
         "embeddingBatchSize": 100,
         "options": {}
       },
-      "id": "18ff98f1-4fc9-4ed8-879f-24b70836a6f5",
+      "id": "e9e1b5a2-3332-4bef-9e4a-889b837b83c8",
       "name": "Insert into kb_hire_patterns",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.3,
       "position": [
-        1860,
-        720
+        1888,
+        1056
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -739,13 +735,13 @@
           }
         }
       },
-      "id": "92a6d14f-a335-4a32-a99e-0993f80e7429",
+      "id": "aedcad13-e241-488f-9bd7-448683abca7d",
       "name": "Pattern Doc Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        1940,
-        940
+        1952,
+        1312
       ]
     },
     {
@@ -756,23 +752,24 @@
           "queryReplacement": "={{ [ JSON.stringify({ action: 'kb_synced', outcome: 'success', actor_role: 'system', entity_type: 'knowledge_base', entity_id: 'jobs+patterns', details: { job_chunks: $('Build Role-tagged Job Chunks').all().length, pattern_docs: $('Build Hire-pattern Docs').all().length }, workflow: 'CF-02' }) ] }}"
         }
       },
-      "id": "358e5fb9-cef9-4e46-8065-a5f2958938a7",
+      "id": "f53f8cf6-977d-40a1-b570-2acdf7a76558",
       "name": "Log KB Sync",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2100,
-        720
+        2192,
+        1056
       ],
+      "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
-      },
-      "executeOnce": true
+      }
     }
   ],
+  "pinData": {},
   "connections": {
     "Upload HR Document": {
       "main": [
@@ -1101,16 +1098,20 @@
       ]
     }
   },
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "saveManualExecutions": true,
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Jfaby4s1AmBFW2v4",
     "callerPolicy": "workflowsFromSameOwner",
-    "timezone": "Africa/Cairo"
+    "availableInMCP": false
   },
-  "pinData": {},
-  "active": false,
+  "versionId": "0a3c1b06-c24a-461c-935e-4ec3f76bb479",
   "meta": {
-    "templateCredsSetupCompleted": false
+    "instanceId": "7ad33b16c534548e5f79933cbfe5a7570beadf5f0c11a86403552601db7cb54d"
   },
+  "nodeGroups": [],
+  "id": "rByP61qKlsqJUyin",
   "tags": []
 }

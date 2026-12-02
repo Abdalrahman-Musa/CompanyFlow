@@ -8,13 +8,13 @@
         "width": 900,
         "color": 7
       },
-      "id": "045d4239-b416-4f88-9840-664aebe7a4ed",
+      "id": "ab91992c-3383-486e-9f42-f0b522891da5",
       "name": "Sticky Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -60,
-        -460
+        0,
+        0
       ]
     },
     {
@@ -26,13 +26,13 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "3b131844-3fc8-4dae-85c6-5bf607cb15aa",
+      "id": "b22ba534-0841-4b05-be7f-a2f57e3061d0",
       "name": "POST /cf/hr/copilot",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        64,
+        464
       ],
       "webhookId": "7711bd2e-deb7-4a2d-acdf-0fbaea02e6d1"
     },
@@ -44,17 +44,17 @@
           "algorithm": "HS256"
         }
       },
-      "id": "f615b600-5d55-4da1-a621-e9c6c65cbc88",
+      "id": "a79c9bce-5094-493f-8015-b2bc2b0f47e1",
       "name": "Verify Session Token",
       "type": "n8n-nodes-base.jwt",
       "typeVersion": 1,
       "position": [
-        220,
-        0
+        288,
+        464
       ],
       "credentials": {
         "jwtAuth": {
-          "id": "cfJwt000000001",
+          "id": "7DtjxlRaqa5iJsob",
           "name": "CF JWT Signing Key"
         }
       },
@@ -69,17 +69,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ action: 'auth_rejected', outcome: 'denied', entity_type: 'api', entity_id: 'cf/hr/copilot', details: { reason: String($json.error?.message || $json.error || 'invalid token').slice(0, 200) }, workflow: 'CF-06' }) ] }}"
         }
       },
-      "id": "aaceaa9f-5a53-4c97-ba7e-b8dff1508c98",
+      "id": "d353c3cf-1662-4812-ab1d-d63b7a165129",
       "name": "Log Rejected Token",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        440,
-        240
+        496,
+        704
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -92,26 +92,26 @@
           "responseCode": 401
         }
       },
-      "id": "0bd65a0e-1a53-478f-8a79-5d7c23faf4a7",
+      "id": "35981e33-14a3-463c-9c39-43ff1e0ed991",
       "name": "401 Unauthorized",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        660,
-        240
+        720,
+        704
       ]
     },
     {
       "parameters": {
         "jsCode": "// \"Authorize HR\" — only the hr role passes; everything else is denied and audited\nconst p = $input.first().json.payload || {};\nconst req = $('POST /cf/hr/copilot').first().json;\nconst b = req.body || {};\nconst ALLOWED = ['plan', 'execute', 'chat'];\nconst key = String(b.mode || '').toLowerCase().trim();\nconst denied = [];\nif (p.iss !== 'companyflow' || p.aud !== 'companyflow-portal' || !p.sub) denied.push('invalid_token_claims');\nelse if (p.role !== 'hr') denied.push(`role \"${p.role}\" is not HR staff`);\nconst invalid = [];\nif (!denied.length && !ALLOWED.includes(key)) invalid.push(`unknown mode \"${key}\" (allowed: ${ALLOWED.join(', ')})`);\nif (!denied.length && !invalid.length) {\n  if ((key === 'plan' || key === 'chat') && !String(b.message || '').trim()) invalid.push('message is required');\n  if (key === 'execute' && !(parseInt(b.plan_id, 10) > 0)) invalid.push('plan_id is required to execute');\n}\nreturn [{ json: {\n  allowed: denied.length === 0 && invalid.length === 0,\n  http_status: denied.length ? 403 : invalid.length ? 400 : 200,\n  reasons: [...denied, ...invalid],\n  mode: key,\n  identity: { user_id: p.sub, role: p.role, email: p.email, name: p.name },\n  body: b,\n  ip: String((req.headers || {})['x-forwarded-for'] || '').split(',')[0].trim(),\n} }];\n"
       },
-      "id": "1c7c1a7e-1b21-4a09-86a1-32a377cdc894",
+      "id": "5f3db3c6-05e5-467a-88b2-2c83b6b23268",
       "name": "Authorize HR",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
-        0
+        496,
+        464
       ]
     },
     {
@@ -140,13 +140,13 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "d47ab1f8-cc90-4b9d-9544-e5b2846c23a0",
+      "id": "e1d92a16-78d1-4cb4-96fa-1b1e09667284",
       "name": "Allowed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        660,
-        0
+        720,
+        464
       ]
     },
     {
@@ -157,17 +157,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ actor_id: $json.identity.user_id, actor_role: $json.identity.role, action: 'access_denied', outcome: 'denied', entity_type: 'api', entity_id: 'cf/hr/copilot', details: { reasons: $json.reasons, ip: $json.ip }, workflow: 'CF-06' }) ] }}"
         }
       },
-      "id": "eb523119-8441-498e-af42-4e3fa22cf0e9",
+      "id": "5a740536-6f06-4c39-bbc6-89b96f33a2da",
       "name": "Log Denied Request",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        880,
-        220
+        944,
+        688
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -180,13 +180,13 @@
           "responseCode": "={{ $('Authorize HR').first().json.http_status }}"
         }
       },
-      "id": "b80d5ad1-fc7c-4d06-9fcb-62722002da0e",
+      "id": "df083a05-9199-4233-8b9f-31befd48b7c0",
       "name": "Denied Response",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1100,
-        220
+        1168,
+        688
       ]
     },
     {
@@ -270,13 +270,13 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "7353e122-8030-46c3-b05d-1a18fd4dd109",
+      "id": "1109eb32-45ff-4bec-a04d-7da2452909c8",
       "name": "Plan, Execute or Chat?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        880,
-        -40
+        944,
+        416
       ]
     },
     {
@@ -287,17 +287,17 @@
           "queryReplacement": "={{ [ JSON.stringify({}) ] }}"
         }
       },
-      "id": "6632b38d-e31f-4f1e-88ee-f025eab25dd5",
+      "id": "fd8d70a9-df23-406b-a9b0-aa9d8a03afc7",
       "name": "Load Pipeline Context",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1120,
-        -260
+        1136,
+        224
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -310,37 +310,37 @@
         "messages": {
           "messageValues": [
             {
-              "type": "SystemMessagePromptTemplate",
               "message": "You are the PLANNER of CompanyFlow HR Copilot. You never execute anything: you write a short, safe, step-by-step plan that an executor agent will run only AFTER an HR staff member approves it.\nExecutor tools (use these exact names): pipeline_overview (open jobs + pipeline counts) · rank_candidates (top N for one job_id) · application_details (explainable breakdown of one application_id) · screen_application (re-run screening for one application_id) · update_application_status (move one application to shortlisted/rejected/interviewed/offer/hired… with a reason) · interview_scheduler (list_slots or book for a shortlisted application_id) · hr_policy_search · job_requirements_search · hire_patterns_search.\nRules: 2–8 steps, ONE tool per step, ordered so later steps use earlier results; mark data-changing steps consequential=true; never plan a rejection without a job-related reason; never use protected characteristics (gender, age, religion, marital/military status, nationality, disability); if the request is ambiguous write an assumption instead of guessing silently."
             }
           ]
-        }
+        },
+        "batching": {}
       },
-      "id": "ecaa1856-c4d5-4ab0-82ff-2750b2c518ba",
+      "id": "37d1e12e-1491-4583-98aa-29f90fa31cb4",
       "name": "Planner (LLM)",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        1340,
-        -260
+        1312,
+        192
       ],
-      "onError": "continueErrorOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
         "schemaType": "manual",
         "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"goal\": {\n      \"type\": \"string\"\n    },\n    \"assumptions\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"steps\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"step\": {\n            \"type\": \"integer\"\n          },\n          \"tool\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"pipeline_overview\",\n              \"rank_candidates\",\n              \"application_details\",\n              \"screen_application\",\n              \"update_application_status\",\n              \"interview_scheduler\",\n              \"hr_policy_search\",\n              \"job_requirements_search\",\n              \"hire_patterns_search\"\n            ]\n          },\n          \"purpose\": {\n            \"type\": \"string\"\n          },\n          \"inputs\": {\n            \"type\": \"string\",\n            \"description\": \"Tool inputs as short text, e.g. job_id=SOC-L1, limit=3\"\n          },\n          \"consequential\": {\n            \"type\": \"boolean\",\n            \"description\": \"true if the step changes data (status, booking, re-screening)\"\n          }\n        },\n        \"required\": [\n          \"step\",\n          \"tool\",\n          \"purpose\",\n          \"inputs\",\n          \"consequential\"\n        ]\n      }\n    },\n    \"risks\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"required\": [\n    \"goal\",\n    \"steps\"\n  ]\n}"
       },
-      "id": "00077ea6-1043-4832-a9f6-66d8b99ca496",
+      "id": "ef6fb90c-7cee-40cd-be77-eb39392272be",
       "name": "Plan Schema",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
       "position": [
-        1500,
-        -40
+        1568,
+        416
       ]
     },
     {
@@ -350,18 +350,19 @@
           "temperature": 0.1
         }
       },
-      "id": "3e0e1b07-1f6c-42b9-b337-feb9980b86d9",
+      "id": "5fcde0f0-59d5-4acf-ab9c-6a4e41bf5661",
       "name": "Gemini (planner)",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        1340,
-        -40
+        1408,
+        416
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "cfGemini000001",
-          "name": "CF Gemini API"
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
         }
       }
     },
@@ -373,17 +374,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ actor_id: $('Authorize HR').first().json.identity.user_id, request: $('Authorize HR').first().json.body.message, plan: $json.output }) ] }}"
         }
       },
-      "id": "a190c0e6-e5b8-4892-a0ad-be1fe1f4afcc",
+      "id": "f1178fa5-2be1-4654-91b5-541cb956ebee",
       "name": "Save Proposed Plan",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1600,
-        -260
+        1616,
+        80
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -396,30 +397,13 @@
           "responseCode": 200
         }
       },
-      "id": "19733ab7-edb8-4583-ab73-3f4325361bd7",
+      "id": "768ea400-cc5a-4d37-b8b6-0847c65fbc8d",
       "name": "200 Proposed Plan",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1820,
-        -260
-      ]
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ { error: 'planner_failed', message: 'Could not build a plan. Rephrase the request or try again.' } }}",
-        "options": {
-          "responseCode": 502
-        }
-      },
-      "id": "af6b8a18-7031-4f66-86b8-7691dc702107",
-      "name": "502 Planner Error",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [
-        1600,
-        -440
+        1808,
+        80
       ]
     },
     {
@@ -430,17 +414,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ plan_id: $json.body.plan_id, actor_id: $json.identity.user_id }) ] }}"
         }
       },
-      "id": "47e18c21-270c-4b9e-b1ac-42ee7eeece3b",
+      "id": "785b3385-f6a0-4323-8350-075b534bcb7f",
       "name": "Start Approved Plan",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1120,
-        0
+        1232,
+        400
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -471,13 +455,13 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "4dcb3922-93aa-4423-b9a6-e24e0ac0000e",
+      "id": "abffe1c1-8a36-4767-a998-89a98f0440ea",
       "name": "Plan Executable?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        0
+        1408,
+        560
       ]
     },
     {
@@ -488,39 +472,39 @@
           "responseCode": 409
         }
       },
-      "id": "807fd94b-ac6c-4e40-b59e-c22bec1ea23d",
+      "id": "05684676-e322-450d-9197-ccdd83a0ec68",
       "name": "409 Plan Not Executable",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1560,
-        160
+        1616,
+        624
       ]
     },
     {
       "parameters": {
         "jsCode": "// CF-06 · \"Build Executor Prompt\" — turns the HR-approved plan into the agent's instructions\nconst r = $input.first().json.result;\nconst steps = (r.plan.steps || []).map(s => `${s.step}. [${s.tool}] ${s.purpose} — inputs: ${s.inputs}`).join('\\n');\nreturn [{ json: {\n  plan_id: r.plan_id,\n  agent_input: `EXECUTE APPROVED PLAN #${r.plan_id}\\nOriginal HR request: ${r.request}\\nGoal: ${r.plan.goal}\\n\\nSteps:\\n${steps}\\n\\n` +\n    `Execute the steps in order using your tools. After the last step reply with: a one-line outcome, then one line per step \"✓/✗ step N — what happened\".`,\n} }];\n"
       },
-      "id": "1bc74745-4ab9-494d-ace2-87d1694838ce",
+      "id": "11eb317b-3daa-4958-8994-7db31e2cd796",
       "name": "Build Executor Prompt",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1560,
-        -20
+        1664,
+        496
       ]
     },
     {
       "parameters": {
         "jsCode": "// CF-06 · \"Build Chat Prompt\" — direct question, no plan\nconst a = $('Authorize HR').first().json;\nreturn [{ json: { plan_id: null, agent_input: String(a.body.message || '').slice(0, 3000) } }];\n"
       },
-      "id": "7f0126d5-60d4-4383-9196-f5ec0cd05fab",
+      "id": "4b25a826-04da-40b0-8a29-9992ca52f8bd",
       "name": "Build Chat Prompt",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1560,
-        300
+        1568,
+        784
       ]
     },
     {
@@ -528,18 +512,18 @@
         "promptType": "define",
         "text": "={{ $json.agent_input }}",
         "options": {
-          "systemMessage": "=You are CompanyFlow HR Copilot, the assistant for HR STAFF. Verified user: {{ $('Authorize HR').first().json.identity.name }} (role: hr). Today is {{ $now.setZone('Africa/Cairo').toFormat('cccc d LLLL yyyy, HH:mm') }} (Cairo time).\nYou help run recruitment: rank candidates, explain screening results, update statuses, re-run screening, schedule interviews and answer policy questions.\nRULES\n- Use tools for every fact. Never invent candidates, scores, IDs or slots. Valid job IDs come from pipeline_overview.\n- Screening scores are RECOMMENDATIONS from a deterministic rubric; HR decides. When you report a score give the main reasons (must-have matched / missing).\n- Never use protected characteristics (gender, age, religion, marital or military status, nationality, disability) in any reasoning.\n- A rejection needs a job-related reason; if HR did not give one, ask for it instead of calling the tool.\n- Candidates appear as candidate codes until shortlisted (blind screening). Do not try to reveal identities.\n- When executing an approved plan, follow its steps in order; if a step fails, continue with independent steps and report it.\n- Be concise; use short bullet lists for rankings.",
+          "systemMessage": "=You are CompanyFlow HR Copilot, the assistant for HR STAFF. Verified user: {{ $('Authorize HR').first().json.identity.name }} (role: hr). Today is {{ $now.setZone('Africa/Cairo').toFormat('cccc d LLLL yyyy, HH:mm') }} (Cairo time).\nYou help run recruitment: rank candidates, explain screening results, update statuses, re-run screening, schedule interviews and answer policy questions.\nRULES\n- Make exactly ONE tool call per turn. Never call several tools at once; wait for each result before the next call.\n- Use tools for every fact. Never invent candidates, scores, IDs or slots. Valid job IDs come from pipeline_overview.\n- Screening scores are RECOMMENDATIONS from a deterministic rubric; HR decides. When you report a score give the main reasons (must-have matched / missing).\n- Never use protected characteristics (gender, age, religion, marital or military status, nationality, disability) in any reasoning.\n- A rejection needs a job-related reason; if HR did not give one, ask for it instead of calling the tool.\n- Candidates appear as candidate codes until shortlisted (blind screening). Do not try to reveal identities.\n- When executing an approved plan, follow its steps in order; if a step fails, continue with independent steps and report it.\n- Be concise; use short bullet lists for rankings.",
           "maxIterations": 14,
           "returnIntermediateSteps": true
         }
       },
-      "id": "040e5d5a-905d-4e94-9d8c-e81a1dc4d6b8",
+      "id": "b6927c40-dcf5-4212-a480-b38bc0b8211c",
       "name": "HR Copilot Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 2.2,
       "position": [
-        1840,
-        120
+        1856,
+        576
       ],
       "onError": "continueErrorOutput"
     },
@@ -550,18 +534,19 @@
           "temperature": 0.1
         }
       },
-      "id": "6143fce4-a8d2-42d9-8a52-c83be32f07d3",
+      "id": "0884fd5d-70f8-48f3-bbd6-a4935cfcef6d",
       "name": "Gemini (copilot)",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        1500,
-        560
+        1568,
+        1024
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "cfGemini000001",
-          "name": "CF Gemini API"
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
         }
       }
     },
@@ -569,20 +554,19 @@
       "parameters": {
         "sessionIdType": "customKey",
         "sessionKey": "={{ 'hr:' + $('Authorize HR').first().json.identity.user_id + ':copilot' }}",
-        "tableName": "n8n_chat_histories",
         "contextWindowLength": 10
       },
-      "id": "6fecd5ef-7884-4678-a1a1-bafaa80683e8",
+      "id": "70678a8e-24f4-47a4-ba78-afe00c3bb60e",
       "name": "Copilot Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
       "typeVersion": 1.3,
       "position": [
-        1680,
-        560
+        1744,
+        1024
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -597,17 +581,17 @@
           "queryReplacement": "={{ [ JSON.stringify({}) ] }}"
         }
       },
-      "id": "937132c6-0e8e-4976-846d-c27e1cf28fb6",
+      "id": "c042dd31-90dd-4765-9d02-0dec831b56bf",
       "name": "pipeline_overview",
       "type": "n8n-nodes-base.postgresTool",
       "typeVersion": 2.6,
       "position": [
-        1860,
-        560
+        1920,
+        1024
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -622,17 +606,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ job_id: $fromAI('job_id', 'job ID such as SOC-L1', 'string'), limit: $fromAI('limit', 'how many candidates 1 to 20', 'number'), actor_id: $('Authorize HR').first().json.identity.user_id, via: 'copilot' }) ] }}"
         }
       },
-      "id": "0bb38000-4e50-4261-b413-55826b6fc141",
+      "id": "12b98e70-e960-490c-9dfa-94cdb7dddc3d",
       "name": "rank_candidates",
       "type": "n8n-nodes-base.postgresTool",
       "typeVersion": 2.6,
       "position": [
-        2040,
-        560
+        2096,
+        1024
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -647,17 +631,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ application_id: $fromAI('application_id', 'numeric application id', 'number'), actor_id: $('Authorize HR').first().json.identity.user_id, via: 'copilot' }) ] }}"
         }
       },
-      "id": "e73588d9-b459-4fe3-986c-03f4d66e6f30",
+      "id": "8857b953-55b6-49ff-b777-87a54600c7ed",
       "name": "application_details",
       "type": "n8n-nodes-base.postgresTool",
       "typeVersion": 2.6,
       "position": [
-        2220,
-        560
+        2288,
+        1024
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -672,17 +656,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ application_id: $fromAI('application_id', 'numeric application id', 'number'), new_status: $fromAI('new_status', 'target status', 'string'), reason: $fromAI('reason', 'job-related reason for the change', 'string'), actor_id: $('Authorize HR').first().json.identity.user_id, actor_role: 'hr', via: 'copilot' }) ] }}"
         }
       },
-      "id": "65d2a9bb-441d-4ec7-841e-03ef8555dca3",
+      "id": "ae43de87-f451-49b5-93a1-43df01dbd1a7",
       "name": "update_application_status",
       "type": "n8n-nodes-base.postgresTool",
       "typeVersion": 2.6,
       "position": [
-        2400,
-        560
+        2464,
+        1024
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -692,8 +676,9 @@
         "description": "Re-run the automated résumé screening for ONE application_id and return the new score and explanation.",
         "workflowId": {
           "__rl": true,
-          "value": "REPLACE_WITH_CF-03_ID",
+          "value": "YywvRf3wS3z8URjZ",
           "mode": "list",
+          "cachedResultUrl": "/workflow/YywvRf3wS3z8URjZ",
           "cachedResultName": "CF-03 Resume Screening Engine"
         },
         "workflowInputs": {
@@ -751,13 +736,13 @@
           "convertFieldsToString": false
         }
       },
-      "id": "6de74217-6629-415a-8fda-07125027173a",
+      "id": "83ddefd3-05b1-4b46-bc85-5ec8ed0ff925",
       "name": "screen_application",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        2580,
-        560
+        2640,
+        1024
       ]
     },
     {
@@ -765,8 +750,9 @@
         "description": "List open interview slots (action list_slots) or book one (action book, needs slot_id) for ONE shortlisted application_id.",
         "workflowId": {
           "__rl": true,
-          "value": "REPLACE_WITH_CF-04_ID",
+          "value": "mpPgcSe62lnPVMs9",
           "mode": "list",
+          "cachedResultUrl": "/workflow/mpPgcSe62lnPVMs9",
           "cachedResultName": "CF-04 Interview Scheduler"
         },
         "workflowInputs": {
@@ -835,13 +821,13 @@
           "convertFieldsToString": false
         }
       },
-      "id": "c8f4dd58-37b2-43ed-8390-0d70b9f0c1fc",
+      "id": "811ab175-faf8-42c2-94cc-1462bae78c8f",
       "name": "interview_scheduler",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        2760,
-        560
+        2816,
+        1024
       ]
     },
     {
@@ -850,20 +836,19 @@
         "toolDescription": "Search the CompanyFlow Employee Handbook (cite the section numbers).",
         "tableName": "kb_hr_policy",
         "topK": 5,
-        "includeDocumentMetadata": true,
         "options": {}
       },
-      "id": "2f990350-3e25-4cff-8b26-09fdad05754b",
+      "id": "ec3e08f6-f1f4-41bd-b39c-1b0c009b1c26",
       "name": "hr_policy_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.3,
       "position": [
-        2940,
-        560
+        2992,
+        1024
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -874,20 +859,19 @@
         "toolDescription": "Search job descriptions; results are tagged with job ID so look-alike roles (SOC-L1 vs SOC-L2, DA-JR vs BI-DEV, CS-EN vs TS-L1) can be told apart.",
         "tableName": "kb_job_descriptions",
         "topK": 6,
-        "includeDocumentMetadata": true,
         "options": {}
       },
-      "id": "12b5b205-3aee-46aa-8c89-a7004030a3ec",
+      "id": "780ae4af-e42c-4851-9bf0-33edea76687e",
       "name": "job_requirements_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.3,
       "position": [
-        3120,
-        560
+        3280,
+        1024
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -897,40 +881,36 @@
         "mode": "retrieve-as-tool",
         "toolDescription": "Anonymised skill patterns of past successful hires per role family (no personal data). Use as context only, never as a reason to reject.",
         "tableName": "kb_hire_patterns",
-        "topK": 4,
-        "includeDocumentMetadata": true,
         "options": {}
       },
-      "id": "3b9dc6a3-1490-4d46-8fcc-f0ffb31c07c5",
+      "id": "2847d13a-0f6a-47a3-89b5-e9ddec177d22",
       "name": "hire_patterns_search",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.3,
       "position": [
-        3300,
-        560
+        3568,
+        1024
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
     },
     {
-      "parameters": {
-        "modelName": "models/gemini-embedding-001"
-      },
-      "id": "8a63296c-589b-4861-b910-777e11c42185",
+      "parameters": {},
+      "id": "d81348f9-63ef-41cd-9762-15d28c1492b4",
       "name": "Gemini Embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
       "typeVersion": 1,
       "position": [
-        3120,
-        760
+        3184,
+        1216
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "cfGemini000001",
+          "id": "vcvV7tY5ZWTvksoh",
           "name": "CF Gemini API"
         }
       },
@@ -940,13 +920,13 @@
       "parameters": {
         "jsCode": "// CF-06 · \"Shape Copilot Reply\"\nconst j = $input.first().json;\nconst a = $('Authorize HR').first().json;\nconst steps = Array.isArray(j.intermediateSteps) ? j.intermediateSteps : [];\nconst tools = [...new Set(steps.map(s => s && s.action && s.action.tool).filter(Boolean))];\nlet planId = null;\ntry { planId = $('Build Executor Prompt').first().json.plan_id; } catch (e) { planId = null; }\nreturn [{ json: { reply: String(j.output || ''), tools_used: tools, plan_id: planId, mode: a.mode } }];\n"
       },
-      "id": "d3c095f8-c44a-44e5-8ec5-b4b03cfc2333",
+      "id": "cd385d83-5052-4e06-855c-2829c1e259ce",
       "name": "Shape Copilot Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2120,
-        120
+        2224,
+        432
       ]
     },
     {
@@ -957,17 +937,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ plan_id: $json.plan_id, actor_id: $('Authorize HR').first().json.identity.user_id, status: 'completed', result: $json.reply, mode: $json.mode, tools_used: $json.tools_used, message: $('Authorize HR').first().json.body.message || '' }) ] }}"
         }
       },
-      "id": "27f0ff6d-7e50-4454-bb9c-0622f2b274b1",
+      "id": "ab654c2e-0eb2-4e93-af96-71b9505b4c01",
       "name": "Close Plan & Audit",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2340,
-        120
+        2448,
+        432
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -980,26 +960,26 @@
           "responseCode": 200
         }
       },
-      "id": "38f3f055-31c7-4e52-bd48-a508e2034747",
+      "id": "880097a7-9c85-4964-a8ae-939261780760",
       "name": "200 Copilot Reply",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        2560,
-        120
+        2672,
+        432
       ]
     },
     {
       "parameters": {
         "jsCode": "let planId = null;\ntry { planId = $('Build Executor Prompt').first().json.plan_id; } catch (e) {}\nreturn [{ json: { plan_id: planId, error: String($input.first().json.error?.message || $input.first().json.error || 'agent error').slice(0, 300) } }];"
       },
-      "id": "c63d89bd-b41e-46e0-8849-42d1b1030617",
+      "id": "de0dffba-d025-4102-b49a-dd461389b734",
       "name": "Plan Failed Info",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2120,
-        320
+        2208,
+        624
       ]
     },
     {
@@ -1010,17 +990,17 @@
           "queryReplacement": "={{ [ JSON.stringify({ plan_id: $json.plan_id, actor_id: $('Authorize HR').first().json.identity.user_id, status: 'failed', result: $json.error, mode: $('Authorize HR').first().json.mode }) ] }}"
         }
       },
-      "id": "ce3a4835-390a-444b-90be-32f88a792347",
+      "id": "004de8f2-29e7-4ddc-a827-b3092d1df7ae",
       "name": "Mark Plan Failed",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2340,
-        320
+        2432,
+        624
       ],
       "credentials": {
         "postgres": {
-          "id": "cfPostgres00001",
+          "id": "HBy3Oge2VHp13sqp",
           "name": "CF Postgres (Supabase)"
         }
       }
@@ -1028,21 +1008,39 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { error: 'copilot_failed', message: 'The copilot could not finish. Partial changes are listed in the audit log.' } }}",
+        "responseBody": "={{ { error: 'planner_failed', message: 'Could not build a plan. Rephrase the request or try again.' } }}",
         "options": {
-          "responseCode": 502
+          "responseCode": 500
         }
       },
-      "id": "1accd541-2e4f-4c79-b133-146de0019e7d",
-      "name": "502 Copilot Error",
+      "id": "fd8e185b-8604-4a45-90f2-bf5727104686",
+      "name": "500 Planner Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        2560,
-        320
+        1936,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'copilot_failed', message: 'The copilot could not finish. Partial changes are listed in the audit log.' } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "ffe01ba6-889c-44b4-8037-e7e636668920",
+      "name": "500 Copilot Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2656,
+        624
       ]
     }
   ],
+  "pinData": {},
   "connections": {
     "POST /cf/hr/copilot": {
       "main": [
@@ -1171,7 +1169,7 @@
         ],
         [
           {
-            "node": "502 Planner Error",
+            "node": "500 Planner Error",
             "type": "main",
             "index": 0
           }
@@ -1295,7 +1293,7 @@
       "main": [
         [
           {
-            "node": "502 Copilot Error",
+            "node": "500 Copilot Error",
             "type": "main",
             "index": 0
           }
@@ -1467,16 +1465,20 @@
       ]
     }
   },
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "saveManualExecutions": true,
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Jfaby4s1AmBFW2v4",
     "callerPolicy": "workflowsFromSameOwner",
-    "timezone": "Africa/Cairo"
+    "availableInMCP": false
   },
-  "pinData": {},
-  "active": false,
+  "versionId": "1d24c35e-1d8c-4c53-aadb-eb7720254938",
   "meta": {
-    "templateCredsSetupCompleted": false
+    "instanceId": "7ad33b16c534548e5f79933cbfe5a7570beadf5f0c11a86403552601db7cb54d"
   },
+  "nodeGroups": [],
+  "id": "OORp95PMZz4xdmmj",
   "tags": []
 }
